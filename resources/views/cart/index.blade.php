@@ -60,11 +60,32 @@
                 <div class="panel">
                     <h5 class="fw-bold mb-3">Tóm tắt đơn hàng</h5>
 
+                    @if ($coupon)
+                        <form method="POST" action="{{ route('cart.coupon.remove') }}"
+                            class="d-flex justify-content-between align-items-center mb-3">
+                            @csrf @method('DELETE')
+                            <span class="badge text-bg-success">Mã {{ $coupon->code }}
+                                (-{{ $coupon->discount_percent }}%)</span>
+                            <button class="btn btn-sm btn-link text-danger">Bỏ mã</button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('cart.coupon') }}" class="input-group mb-3">
+                            @csrf
+                            <input type="text" name="code" class="form-control" placeholder="Mã giảm giá"
+                                maxlength="30" required>
+                            <button class="btn btn-outline-cafe">Áp dụng</button>
+                        </form>
+                    @endif
+
                     <div class="d-flex justify-content-between mb-2"><span>Tạm
                             tính</span><span>{{ \App\Support\Money::vnd($subtotal) }}</span></div>
                     <div class="d-flex justify-content-between mb-2"><span>Phí giao
                             hàng</span><span>{{ $shipping === 0 ? 'Miễn phí' : \App\Support\Money::vnd($shipping) }}</span>
                     </div>
+                    @if ($discount > 0)
+                        <div class="d-flex justify-content-between mb-2 text-success"><span>Giảm
+                                giá</span><span>-{{ \App\Support\Money::vnd($discount) }}</span></div>
+                    @endif
                     <hr>
                     <div class="d-flex justify-content-between fw-bold fs-5 mb-3"><span>Tổng cộng</span><span
                             class="text-orange">{{ \App\Support\Money::vnd($total) }}</span></div>

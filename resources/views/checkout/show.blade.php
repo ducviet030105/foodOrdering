@@ -67,6 +67,10 @@
                 <div class="d-flex justify-content-between small mb-1"><span>Phí giao
                         hàng</span><span>{{ $shipping === 0 ? 'Miễn phí' : \App\Support\Money::vnd($shipping) }}</span>
                 </div>
+                @if ($discount > 0)
+                    <div class="d-flex justify-content-between small mb-1 text-success"><span>Giảm giá
+                            ({{ $coupon->code }})</span><span>-{{ \App\Support\Money::vnd($discount) }}</span></div>
+                @endif
                 <hr>
                 <div class="d-flex justify-content-between fw-bold fs-5"><span>Tổng</span><span
                         class="text-orange">{{ \App\Support\Money::vnd($total) }}</span></div>

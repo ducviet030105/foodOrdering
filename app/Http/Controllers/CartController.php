@@ -51,4 +51,23 @@ class CartController extends Controller
         return back()->with('success', 'Đã xóa món khỏi giỏ hàng.');
     }
 
+    public function applyCoupon(Request $request)
+    {
+        $data = $request->validate(['code' => ['required', 'string', 'max:30']]);
+
+        try {
+            $this->cart->applyCoupon($data['code']);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Đã áp dụng mã giảm giá.');
+    }
+
+    public function removeCoupon()
+    {
+        $this->cart->removeCoupon();
+
+        return back()->with('success', 'Đã bỏ mã giảm giá.');
+    }
 }
