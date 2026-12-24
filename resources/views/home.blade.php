@@ -3,7 +3,6 @@
 @section('title', 'Café – Trang chủ')
 
 @section('content')
-    {{-- Banner --}}
     <div class="hero mb-4">
         <div class="row">
             <div class="col-md-8">
@@ -17,7 +16,6 @@
         <span class="big-emoji">🍔</span>
     </div>
 
-    {{-- Danh mục --}}
     <h2 class="section-title">Danh mục món ăn</h2>
     <div class="row g-3 mb-4">
         @forelse($categories as $cat)
