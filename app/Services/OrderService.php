@@ -38,6 +38,8 @@ class OrderService
                 $lines[] = [$p, (int) $qty];
             }
 
+            $coupon = $this->cart->coupon();
+            $discount = ($coupon && $coupon->isUsableFor($subtotal)) ? $coupon->discountFor($subtotal) : 0;
             $shipping = $this->cart->shipping($subtotal);
 
             $order = Order::create([
@@ -49,9 +51,9 @@ class OrderService
                 'note' => $data['note'] ?? null,
                 'subtotal' => $subtotal,
                 'shipping_fee' => $shipping,
-                'discount' => 0,
-                'total' => max(0, $subtotal + $shipping),
-                'coupon_code' => null,
+                'discount' => $discount,
+                'total' => max(0, $subtotal - $discount + $shipping),
+                'coupon_code' => $discount > 0 ? $coupon->code : null,
                 'payment_method' => 'cod',
                 'status' => Order::PENDING,
             ]);

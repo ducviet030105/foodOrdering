@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Coupon;
 use App\Models\Product;
 use DomainException;
 use Illuminate\Support\Collection;
@@ -60,7 +61,7 @@ class CartService
 
     public function clear(): void
     {
-        session()->forget('cart');
+        session()->forget(['cart', 'coupon']);
     }
 
     /** @return Collection<int, array{product: Product, quantity: int, subtotal: int}> */
@@ -91,19 +92,48 @@ class CartService
         return self::SHIPPING_FEE;
     }
 
-    /** @return array{items: Collection, subtotal: int, shipping: int, discount: int, total: int} */
+    public function coupon(): ?Coupon
+    {
+        $code = session('coupon');
+        return $code ? Coupon::where('code', $code)->first() : null;
+    }
+
+    public function applyCoupon(string $code): void
+    {
+        $coupon = Coupon::where('code', strtoupper(trim($code)))->first();
+        if (!$coupon || !$coupon->is_active || ($coupon->expires_at && $coupon->expires_at->isPast())) {
+            throw new DomainException('Mã giảm giá không hợp lệ hoặc đã hết hạn.');
+        }
+        if ($this->subtotal() < $coupon->min_order) {
+            throw new DomainException('Đơn tối thiểu để dùng mã này là ' . \App\Support\Money::vnd($coupon->min_order) . '.');
+        }
+        session(['coupon' => $coupon->code]);
+    }
+
+    public function removeCoupon(): void
+    {
+        session()->forget('coupon');
+    }
+
+    /** @return array{items: Collection, subtotal: int, shipping: int, discount: int, total: int, coupon: ?Coupon} */
     public function totals(): array
     {
         $items = $this->items();
         $subtotal = (int) $items->sum('subtotal');
+        $coupon = $this->coupon();
+        $discount = ($coupon && $coupon->isUsableFor($subtotal)) ? $coupon->discountFor($subtotal) : 0;
+        if ($coupon && !$coupon->isUsableFor($subtotal)) {
+            $coupon = null;
+        }
         $shipping = $this->shipping($subtotal);
 
         return [
             'items' => $items,
             'subtotal' => $subtotal,
             'shipping' => $shipping,
-            'discount' => 0,
-            'total' => max(0, $subtotal + $shipping),
+            'discount' => $discount,
+            'total' => max(0, $subtotal - $discount + $shipping),
+            'coupon' => $coupon,
         ];
     }
 
