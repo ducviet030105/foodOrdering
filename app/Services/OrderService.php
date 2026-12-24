@@ -72,4 +72,26 @@ class OrderService
         });
     }
 
+    public function transition(Order $order, string $to): Order
+    {
+        return DB::transaction(function () use ($order, $to) {
+            $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if (!Order::canTransition($order->status, $to)) {
+                throw new DomainException(
+                    'Không thể chuyển từ "' . (Order::STATUSES[$order->status] ?? $order->status) . '" sang "' . (Order::STATUSES[$to] ?? $to) . '".'
+                );
+            }
+
+            if ($to === Order::CANCELLED) {
+                foreach ($order->items()->whereNotNull('product_id')->get() as $item) {
+                    Product::whereKey($item->product_id)->increment('stock', $item->quantity);
+                }
+            }
+
+            $order->update(['status' => $to]);
+
+            return $order;
+        });
+    }
 }
